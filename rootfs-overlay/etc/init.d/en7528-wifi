@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+
+boot() {
+	dev=/sys/bus/pci/devices/0000:01:00.0/config
+	[ -e "$dev" ] || return 0
+	printf '\014\000\000\040' | dd of="$dev" bs=4 seek=4 count=1 conv=notrunc 2>/dev/null
+	printf '\014\000\020\040' | dd of="$dev" bs=4 seek=6 count=1 conv=notrunc 2>/dev/null
+	printf '\014\100\020\040' | dd of="$dev" bs=4 seek=8 count=1 conv=notrunc 2>/dev/null
+	modprobe mt7915e
+	/sbin/wifi config 2>/dev/null
+	/sbin/wifi reload 2>/dev/null
+}

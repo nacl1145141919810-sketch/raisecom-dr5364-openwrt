@@ -1,0 +1,29 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+
+boot() {
+	i=0
+	while [ $i -lt 20 ]; do
+		ls /sys/class/leds/mt7530-* >/dev/null 2>&1 && break
+		sleep 0.5
+		i=$((i + 1))
+	done
+
+	for n in /sys/class/leds/mt7530-*; do
+		[ -d "$n" ] || continue
+		b=$(basename "$n")
+		case "$b" in
+			*:green:lan-1) devn=lan1 ;;
+			*:green:lan-2) devn=lan2 ;;
+			*:green:lan-3) devn=lan3 ;;
+			*:green:lan-4) devn=wan ;;
+			*) continue ;;
+		esac
+		echo netdev > "$n/trigger"
+		echo "$devn" > "$n/device_name"
+		echo 1 > "$n/link"
+		echo 1 > "$n/tx"
+		echo 1 > "$n/rx"
+	done
+}
