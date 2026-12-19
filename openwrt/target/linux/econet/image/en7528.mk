@@ -65,11 +65,9 @@ define Device/raisecom_dr5364
   DEVICE_ALT0_VENDOR := China Mobile
   DEVICE_ALT0_MODEL := DR5364
   DEVICE_DTS := en7528_raisecom_dr5364
-  FACTORY_SIZE := 13m
+  FACTORY_SIZE := 25m
   TRX_LOADADDR := 0x80002000
   KERNEL := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \
-    kernel-trx
-  KERNEL_INITRAMFS := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \
     kernel-trx
   DEVICE_PACKAGES := kmod-mt7915e kmod-mt7915-firmware kmod-mt7916-firmware
 endef

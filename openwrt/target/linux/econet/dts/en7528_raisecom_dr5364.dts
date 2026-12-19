@@ -5,38 +5,29 @@
  * SoC:    EcoNet EN7528 (mipsel, MIPS 1004Kc, 4 VPE, no FPU)
  * RAM:    256 MiB DDR3 (244 MiB usable)
  * NAND:   128 MiB SPI-NAND, 128 KiB erase blocks
- * WiFi:   MT7915 / MT7916 via two Econet PCIe root complexes
+ * WiFi:   MT7915 DBDC on pcie1 (MT7916 on pcie0 not enabled yet)
  *
  * ---------------------------------------------------------------------
- * Everything below is derived from live interrogation of the vendor
- * firmware on the actual unit, not copied from a reference board.
+ * Verified on the M.32/GD01 unit with OpenWrt.
  *
- *   /proc/mtd (authoritative offsets)
- *     mtd0 bootloader   0x00000000  0x00040000
- *     mtd1 romfile      0x00040000  0x00040000
- *     mtd2 kernel       0x00080000  0x003672f4   nested in mtd4
- *     mtd3 rootfs       0x003e72f4  0x00da0000   nested in mtd4
- *     mtd4 tclinux      0x00080000  0x01900000
- *     mtd5 kernel_slave 0x01980000  0x00367411   nested in mtd7
- *     mtd6 rootfs_slave 0x01ce7411  0x00da0000   nested in mtd7
- *     mtd7 tclinux_slave0x01980000  0x01900000
- *     mtd8 yaffs        0x03280000  0x00500000   jffs2, vendor /usr/osgi
- *     mtd9 reservearea  0x03780000  0x00240000
+ * Current OpenWrt partition layout (8 MTD partitions):
+ *   mtd0 bootloader    0x00000000  0x00040000
+ *   mtd1 romfile       0x00040000  0x00040000
+ *   mtd2 tclinux       0x00080000  0x01900000  vendor master slot
+ *   mtd3 tclinux_slave 0x01980000  0x01900000  active boot slot
+ *   mtd4 tclinux_kernel 0x01980000 0x00400000
+ *   mtd5 ubi           0x01d80000  0x01500000
+ *   mtd6 yaffs         0x03280000  0x00500000
+ *   mtd7 reservearea   0x03780000  0x00240000
  *
- *   Cross checks that pin the layout:
- *     - squashfs magic "hsqs" found at tclinux-relative 0x3672f4,
- *       meaning mtd2 size == kernel size exactly.
- *     - mtd4 size 0x1900000 == mtd2 + padding + mtd3.
- *     - reservearea 0x3780000 + 0x240000 == 0x39c0000 (57.8 MiB used),
- *       consistent with a 128 MiB part.
+ * U-Boot boot flag 1 boots the image from the slave slot at 0x1980000.
+ * The factory image (4 MiB kernel TRX + UBI rootfs) is written there; the
+ * UBI rootfs starts at 0x1d80000 and is exposed as the "ubi" partition.
  *
- *   WiFi EEPROM lives in reservearea at file offset 0x4c000:
- *     0x4c000  MT7915 header, followed by per-radio calibration
- *     0x4c020  MT7916 header
- *   Both entries carry the Econet PCI vendor 0x14c3 in their header,
- *   confirming they are the vendor's own mt76 calibration blocks.
- *   Offsets 0x4b000/0x1c0000 used by the JioFiber reference board are
- *   all 0xFF on this unit, so they must not be reused here.
+ * WiFi EEPROM:
+ *   0x4c000  MT7915 calibration block (slot1/pcie1, enabled)
+ *   0x4c020  MT7916 header (pcie0/slot0, not enabled yet)
+ *   The 0x4b000/0x1c0000 offsets used by JioFiber are 0xFF here.
  * ---------------------------------------------------------------------
  */
 
@@ -68,7 +59,7 @@
 	};
 
 	chosen {
-		bootargs = "console=ttyS0,115200n8 root=/dev/mtdblock7 rootfstype=squashfs rootwait ubi.mtd=6";
+		bootargs = "console=ttyS0,115200n8 ubi.mtd=ubi root=/dev/ubiblock0_0 rootfstype=squashfs rootwait";
 		stdout-path = "/serial@1fbf0000:115200";
 		linux,usable-memory-range = <0x00020000 0x0f3e0000>;
 	};
@@ -113,27 +104,15 @@
 };
 
 /* =====================================================================
- * PCIe - two Econet root complexes, one radio each.
- *   pcie0 -> slot0 -> MT7916
- *   pcie1 -> slot1 -> MT7915
+ * PCIe - pcie1 carries the MT7915 DBDC radio. pcie0 and its slot0
+ * (MT7916) are left disabled until that radio path is supported.
  * ===================================================================== */
 &pcie0 {
-	status = "okay";
+	status = "disabled";
 };
 
 &pcie1 {
 	status = "okay";
-};
-
-&slot0 {
-	status = "okay";
-
-	wifi@0,0 {
-		compatible = "mediatek,mt76";
-		reg = <0x0000 0 0 0 0>;
-		nvmem-cells = <&macaddr_bl 3>, <&eeprom_wifi>;
-		nvmem-cell-names = "mac-address", "eeprom";
-	};
 };
 
 &slot1 {
@@ -222,47 +201,37 @@
 			read-only;
 		};
 
-		/* Vendor image slot: HDR2 header + LZMA kernel + squashfs.
-		 * Nested partitions mirror mtd2/mtd3 so sysupgrade tooling can
-		 * address the kernel and rootfs halves separately.
-		 *
-		 * Header self-consistency check that pins these numbers:
-		 *   kernlen 0x3671f4 + rootfslen 0xd91976 + HDRLEN 0x100
-		 *   == totallen 0x10f8c6a   (exact)
-		 * and rootfs really begins at 0x100 + 0x3671f4 == 0x3672f4,
-		 * which is where the squashfs "hsqs" magic sits.
-		 */
-		tclinux: partition@80000 {
+		/* Vendor master-slot image; kept for recovery. */
+		partition@80000 {
 			label = "tclinux";
 			reg = <0x00080000 0x01900000>;
 			econet,enable-remap;
-
-			partition@0 {
-				label = "tclinux_kernel";
-				reg = <0x00000000 0x003672f4>;
-				econet,enable-remap;
-			};
-
-			/* squashfs half; this is the UBI candidate used by the
-			 * tclinux-ubi image recipe.
-			 */
-			rootA: partition@3672f4 {
-				label = "tclinux_rootfs";
-				reg = <0x003672f4 0x00da0000>;
-			};
 		};
 
-		/* Inactive second boot slot - left untouched so the vendor
-		 * firmware can always be restored from it.
+		/* Active slot: the EN7528 free bootbase boots the image from
+		 * this slot (boot flag 1).
 		 */
 		partition@1980000 {
 			label = "tclinux_slave";
 			reg = <0x01980000 0x01900000>;
+			econet,enable-remap;
 		};
 
-		/* Vendor mounts this jffs2 on /usr/osgi - the only writable
-		 * area on the stock firmware.
+		tclinux_kernel: partition1@1980000 {
+			label = "tclinux_kernel";
+			reg = <0x01980000 0x00400000>;
+			econet,enable-remap;
+		};
+
+		/* UBI rootfs starts right after the 4 MiB kernel, matching the
+		 * tclinux-ubi image recipe.
 		 */
+		ubi: partition@1d80000 {
+			label = "ubi";
+			reg = <0x01d80000 0x01500000>;
+		};
+
+		/* Vendor mounts this jffs2 on /usr/osgi. */
 		partition@3280000 {
 			label = "yaffs";
 			reg = <0x03280000 0x00500000>;
@@ -282,32 +251,14 @@
 				#address-cells = <1>;
 				#size-cells = <1>;
 
-				/* One contiguous calibration blob holding both
-				 * radios. Verified extent: data starts at 0x4c000
-				 * and the first 512-byte 0xFF hole sits at
-				 * 0x06c000 of the partition, so the usable block
-				 * is comfortably larger than the 0x2000 taken
-				 * here. MT7915 header at +0x00, MT7916 at +0x20.
-				 *
-				 * The mt76 driver reads a per-radio EEPROM from
-				 * its own offset inside this blob; both cells
-				 * point at the same base and the driver applies
-				 * its own internal offset.
+				/* MT7915 calibration block used by slot1.
+				 * The MT7916 header at +0x20 is present but that radio
+				 * path (pcie0/slot0) is not enabled yet.
 				 */
 				eeprom_wifi: eeprom@4c000 {
 					reg = <0x0004c000 0x00002000>;
 				};
 			};
-		};
-
-		partition@3c00000 {
-			label = "rootfs_data";
-			reg = <0x03c00000 0x01000000>;
-		};
-
-		partition@4c00000 {
-			label = "rootfs";
-			reg = <0x04c00000 0x03000000>;
 		};
 	};
 };

@@ -31,6 +31,9 @@
 
 ## 最终 Flash 布局
 
+> 当前设备保留的是下面的旧高位 rootfs 布局；PR 最新 Tclinux-UBI 布局见“上游化布局与真机验证”一节。两者不要混用。
+
+
 | 偏移 | 内容 | 说明 |
 | --- | --- | --- |
 | `0x00000000` | 原厂 U-Boot | 未改动 |
@@ -105,6 +108,20 @@ wsl.exe -d Ubuntu-24.04 -- python3 build/make_lc3_small.py  # 路径按实际修
 
 脚本里的 `BUILD` / `WINOUT` 是当时环境的绝对路径，使用前按自己的目录修改；`tools/` 下的串口脚本同理（COM 口按实际修改）。
 
+## 上游化布局与真机验证（2026-12-19）
+
+PR 最新版本把 DR5364 改为上游 `Device/tclinux-ubi` 约定：
+
+- U-Boot boot flag 1 → 活动槽 `tclinux_slave`（0x1980000，25 MiB）
+- `tclinux_kernel`（0x1980000，4 MiB）+ `ubi`（0x1d80000，21 MiB）
+- 工厂镜像写到 0x1980000；内核 TRX 后紧跟 UBI rootfs
+- 启动参数：`console=ttyS0,115200n8 ubi.mtd=ubi root=/dev/ubiblock0_0 rootfstype=squashfs rootwait`
+- `platform.sh` 支持 `raisecom,dr5364` 的 check/upgrade；实际 `sysupgrade` 与 factory 启动均在真机验证通过
+- `pcie0/slot0`（MT7916）当前禁用，双频由 `pcie1/slot1` 的 MT7915 DBDC 提供；不再需要旧布局里的 PCIe BAR 初始化脚本
+- `board.d/01_leds`、`02_network` 已补 DR5364 的 LAN LED 和端口配置
+
+测试完成后，这台设备已刷回保留下来的旧高位 rootfs 布局及原配置（192.168.2.1 / Wi-Fi AP）。要试用 PR 布局，使用 `openwrt/` 下的文件重建镜像，并把工厂镜像写到 slave 槽 0x1980000。
+
 ## 上游 OpenWrt 提交
 
 对应上游文件：
@@ -115,9 +132,9 @@ wsl.exe -d Ubuntu-24.04 -- python3 build/make_lc3_small.py  # 路径按实际修
 - `target/linux/econet/base-files/etc/board.d/01_leds`（DR5364 LED netdev 绑定）
 - `target/linux/econet/base-files/etc/board.d/02_network`（`lan1 lan2 lan3` + `wan`）
 
-OpenWrt PR（当前为 Draft，待重构 factory/sysupgrade 布局并在真机验证）：[openwrt/openwrt#27547](https://github.com/openwrt/openwrt/pull/27547)
+OpenWrt PR（Draft，最新 tclinux-ubi 布局与 sysupgrade 已验证，待补充状态 LED/按键描述）：[openwrt/openwrt#27547](https://github.com/openwrt/openwrt/pull/27547)
 
-已知的上游化缺口：factory image/sysupgrade 分区布局仍需重构；Wi-Fi 的 PCIe BAR 补写目前是 rootfs overlay 的启动脚本，尚未做成内核/PCIe 驱动修复或上游 base-files 脚本；MT7916（`0000:01:00.0`）目前只作为 `mt7915e_hif` 出现，未建立独立 wiphy。完整说明见 [docs/porting-report.md](docs/porting-report.md)。
+当前 PR 状态（2026-12-19）：tclinux-ubi 布局、factory image、sysupgrade 已在真机验证；pcie0/slot0 已禁用，双频由 pcie1 的 MT7915 DBDC 提供，因此不再需要 PCIe BAR 初始化脚本。仍待补充：reset 按键与部分 GPIO 状态 LED 未做硬件确认。完整说明见 [docs/porting-report.md](docs/porting-report.md)。
 
 ## 文档与工具
 
