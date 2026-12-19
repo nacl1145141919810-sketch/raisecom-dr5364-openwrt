@@ -1,11 +1,11 @@
 # OpenWrt patches
 
-Plain unified diffs against openwrt/openwrt main (2026-12-15).
+Plain unified diffs against openwrt/openwrt main (2026-12-19).
 
-- `0001-...patch`: adds the DR5364 DTS, image entry and board.d LAN/LED configuration
-- `0002-...patch`: tclinux-trx.sh fix for a 4 MiB kernel that fills the padding target
+- `0001-...patch`: tclinux-trx.sh accepts a kernel that exactly fills the 4 MiB target
+- `0002-...patch`: DR5364 DTS, image entry, board.d LAN/LED config and upgrade support
 
-Apply with `git apply` in an openwrt/openwrt checkout:
+Apply with `git apply`:
 
 ```sh
 git apply openwrt/patches/0001-*.patch

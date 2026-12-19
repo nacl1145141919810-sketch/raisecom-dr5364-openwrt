@@ -148,7 +148,7 @@
 };
 
 /* =====================================================================
- * Ethernet - 1x 2.5G WAN (RTL8221B) + 3x 1G LAN
+ * Ethernet - 3x 1G LAN + 1x WAN (EN7528 internal GSW)
  * Socket numbering runs opposite to the silkscreen on this platform,
  * same convention as the DASAN H660GM-A reference port.
  * ===================================================================== */
@@ -238,7 +238,7 @@
 			econet,enable-remap;
 
 			partition@0 {
-				label = "kernel";
+				label = "tclinux_kernel";
 				reg = <0x00000000 0x003672f4>;
 				econet,enable-remap;
 			};
@@ -247,7 +247,7 @@
 			 * tclinux-ubi image recipe.
 			 */
 			rootA: partition@3672f4 {
-				label = "rootfs";
+				label = "tclinux_rootfs";
 				reg = <0x003672f4 0x00da0000>;
 			};
 		};

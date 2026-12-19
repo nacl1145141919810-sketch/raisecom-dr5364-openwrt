@@ -71,6 +71,6 @@ define Device/raisecom_dr5364
     kernel-trx
   KERNEL_INITRAMFS := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \
     kernel-trx
-  DEVICE_PACKAGES := kmod-usb2 kmod-usb3 kmod-mt7915e kmod-mt7915-firmware kmod-mt7916-firmware
+  DEVICE_PACKAGES := kmod-mt7915e kmod-mt7915-firmware kmod-mt7916-firmware
 endef
 TARGET_DEVICES += raisecom_dr5364

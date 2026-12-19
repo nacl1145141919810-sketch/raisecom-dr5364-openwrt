@@ -14,7 +14,7 @@ econet_setup_interfaces()
 	jiofiber,jcow414)
 		ucidef_set_interface_lan "lan1 lan2 lan3 lan4"
 		;;
-raisecom,dr5364)
+	raisecom,dr5364)
 		ucidef_set_interface_lan "lan1 lan2 lan3"
 		ucidef_set_interface_wan "wan"
 		;;

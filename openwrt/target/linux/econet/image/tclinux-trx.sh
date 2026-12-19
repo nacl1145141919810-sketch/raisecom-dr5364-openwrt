@@ -104,18 +104,16 @@ if [ -f "$rootfs" ]; then
     rootfs_len=$(stat -c '%s' "$rootfs")
 fi
 
-if [ "$PAD_ROOTFS_OFFSET_TO" -gt "$header_plus_kernel_len" ]; then
-    padding_len=$(($PAD_ROOTFS_OFFSET_TO - $header_plus_kernel_len))
-else
-    padding_len=0
-fi
+[ "$PAD_ROOTFS_OFFSET_TO" -ge "$header_plus_kernel_len" ] || die "kernel is too large"
+
+padding_len=$(($PAD_ROOTFS_OFFSET_TO - $header_plus_kernel_len))
 
 echo "endian: $endian" >&2
 echo "padding_len: $padding_len" >&2
 
 padded_kernel_len=$(($padding_len + $kernel_len))
 
-total_len=$((HDRLEN + padded_kernel_len + rootfs_len))
+total_len=$(($PAD_ROOTFS_OFFSET_TO + $rootfs_len))
 
 echo "total_len: $total_len" >&2
 
