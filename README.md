@@ -115,9 +115,9 @@ wsl.exe -d Ubuntu-24.04 -- python3 build/make_lc3_small.py  # 路径按实际修
 - `target/linux/econet/base-files/etc/board.d/01_leds`（DR5364 LED netdev 绑定）
 - `target/linux/econet/base-files/etc/board.d/02_network`（`lan1 lan2 lan3` + `wan`）
 
-OpenWrt PR：[openwrt/openwrt#27547](https://github.com/openwrt/openwrt/pull/27547)
+OpenWrt PR（当前为 Draft，待重构 factory/sysupgrade 布局并在真机验证）：[openwrt/openwrt#27547](https://github.com/openwrt/openwrt/pull/27547)
 
-已知的上游化缺口：Wi-Fi 的 PCIe BAR 补写目前是 rootfs overlay 的启动脚本，尚未做成内核/PCIe 驱动修复或上游 base-files 脚本；MT7916（`0000:01:00.0`）目前只作为 `mt7915e_hif` 出现，未建立独立 wiphy。完整说明见 [docs/porting-report.md](docs/porting-report.md)。
+已知的上游化缺口：factory image/sysupgrade 分区布局仍需重构；Wi-Fi 的 PCIe BAR 补写目前是 rootfs overlay 的启动脚本，尚未做成内核/PCIe 驱动修复或上游 base-files 脚本；MT7916（`0000:01:00.0`）目前只作为 `mt7915e_hif` 出现，未建立独立 wiphy。完整说明见 [docs/porting-report.md](docs/porting-report.md)。
 
 ## 文档与工具
 
