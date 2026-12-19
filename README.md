@@ -134,7 +134,7 @@ PR 最新版本把 DR5364 改为上游 `Device/tclinux-ubi` 约定：
 
 OpenWrt PR（Draft，最新 tclinux-ubi 布局与 sysupgrade 已验证，待补充状态 LED/按键描述）：[openwrt/openwrt#27547](https://github.com/openwrt/openwrt/pull/27547)
 
-当前 PR 状态（2026-12-19）：tclinux-ubi 布局、factory image、sysupgrade 已在真机验证；pcie0/slot0 已禁用，双频由 pcie1 的 MT7915 DBDC 提供，因此不再需要 PCIe BAR 初始化脚本。仍待补充：reset 按键与部分 GPIO 状态 LED 未做硬件确认。完整说明见 [docs/porting-report.md](docs/porting-report.md)。
+当前 PR 状态（2026-12-19）：tclinux-ubi 布局、factory image、sysupgrade 已在真机验证；pcie0/slot0 已禁用，双频由 pcie1 的 MT7915 DBDC 提供，因此不再需要 PCIe BAR 初始化脚本。仍待补充：WPS 按键未描述；部分 GPIO 状态 LED 未做硬件确认（reset 按键按 EN7528 参考设计使用 GPIO0）。完整说明见 [docs/porting-report.md](docs/porting-report.md)。
 
 ## 文档与工具
 
